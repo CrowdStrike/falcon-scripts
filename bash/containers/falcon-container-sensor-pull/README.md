@@ -10,7 +10,7 @@ Please refer to the [Deprecation](DEPRECATION.md) document for more information 
 
 - [Table of Contents](#table-of-contents)
 - [Multi-Architecture Support :rocket:](#multi-architecture-support-rocket)
-- [Unified Falcon Sensor Image Support](#unified-falcon-sensor-image-support)
+- [Unified Image Support](#unified-image-support)
 - [Security recommendations](#security-recommendations)
 - [Prerequisites](#prerequisites)
 - [Auto-Discovery of Falcon Cloud Region](#auto-discovery-of-falcon-cloud-region)
