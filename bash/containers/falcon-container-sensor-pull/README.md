@@ -55,6 +55,15 @@ CrowdStrike now provides unified images that work across all regions:
 
 Credentials travel on cURL's configuration input rather than the command line, and every request and redirect is restricted to HTTPS. This works with the cURL that RHEL and CentOS 7 ship, and with current cURL.
 
+Pass the client secret in the `FALCON_CLIENT_SECRET` environment variable. Other local users on the host can read the script's own command-line arguments while it runs, so a secret given with `-s, --client-secret` is visible in the process list. The flag is deprecated, prints a warning, and will be removed in version 2.0.0.
+
+```shell
+export FALCON_CLIENT_ID=<FALCON_CLIENT_ID>
+export FALCON_CLIENT_SECRET=<FALCON_CLIENT_SECRET>
+```
+
+The examples below assume that both variables are set.
+
 ## Prerequisites
 
 **Ensure the following are installed:**
@@ -89,7 +98,8 @@ Version: 1.14.1
 
 Required Flags:
     -u, --client-id <FALCON_CLIENT_ID>             Falcon API OAUTH Client ID
-    -s, --client-secret <FALCON_CLIENT_SECRET>     Falcon API OAUTH Client Secret
+    -s, --client-secret <FALCON_CLIENT_SECRET>     Falcon API OAUTH Client Secret. Deprecated: other local users can read
+                                                   it from the process list. Set FALCON_CLIENT_SECRET instead.
 
 Optional Flags:
     -f, --cid <FALCON_CID>                         Falcon Customer ID
@@ -152,7 +162,7 @@ Help Options:
 | :--------------------------------------------- | ----------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-f`, `--cid <FALCON_CID>`                     | `$FALCON_CID`           | `None` (Optional)             | CrowdStrike Customer ID (CID). *If not provided, CID will be auto-detected.*                                                                                                                                                                             |
 | `-u`, `--client-id <FALCON_CLIENT_ID>`         | `$FALCON_CLIENT_ID`     | `None` (Required)             | CrowdStrike API Client ID                                                                                                                                                                                                                                |
-| `-s`, `--client-secret <FALCON_CLIENT_SECRET>` | `$FALCON_CLIENT_SECRET` | `None` (Required)             | CrowdStrike API Client Secret                                                                                                                                                                                                                            |
+| `-s`, `--client-secret <FALCON_CLIENT_SECRET>` | `$FALCON_CLIENT_SECRET` | `None` (Required)             | CrowdStrike API Client Secret. **Deprecated:** use `$FALCON_CLIENT_SECRET`. The flag value is visible in the process list.                                                                                                                               |
 | `-r`, `--region <FALCON_CLOUD>`                | `$FALCON_CLOUD`         | `us-1` (Optional)             | CrowdStrike Region. <br>\**Auto-discovery is only available for [`us-1, us-2, us-3, eu-1`] regions.*                                                                                                                                                           |
 | `-c`, `--copy <REGISTRY/NAMESPACE>`            | `$COPY`                 | `None` (Optional)             | Registry you want to copy the sensor image to. Example: `myregistry.com/mynamespace`. <br> *\*By default, the image name and tag are appended. Use `--copy-omit-image-name` and/or `--copy-custom-tag` to change that behavior.*           |
 | `-v`, `--version <SENSOR_VERSION>`             | `$SENSOR_VERSION`       | `None` (Optional)             | Specify sensor version to retrieve from the registry. Accepts version strings (e.g., `7.33`, `7.33.0`) or channel keywords: `latest`, `N-1`, `N-2`                                                                                      |
@@ -211,14 +221,10 @@ Channel keywords are case-insensitive (`n-1` and `N-1` both work). N-1/N-2 step 
 
 ```shell
 # Pull latest (default behavior)
-./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET>
+./falcon-container-sensor-pull.sh
 
 # Pull the previous major.minor release (N-1)
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --version N-1
 
 ```
@@ -231,8 +237,6 @@ The following example will attempt to autodiscover the region and download the l
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-kac
 ```
 
@@ -242,8 +246,6 @@ The following example will print the image repository path with the latest image
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --get-image-path
 ```
@@ -256,8 +258,6 @@ The following example will print the image repository path with the latest image
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor-regional \
 --get-image-path
 ```
@@ -270,8 +270,6 @@ Channel keywords are useful in CI/CD or GitOps pipelines where you want to track
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --version N-1 \
 --get-image-path
@@ -285,8 +283,6 @@ The following example resolves the N-2 release and copies it to an internal regi
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --version N-2 \
 --copy myregistry.com/mynamespace
@@ -298,8 +294,6 @@ The following example will download the latest version of the Falcon DaemonSet s
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --copy myregistry.com/mynamespace
 ```
@@ -310,8 +304,6 @@ The following example will download the latest version of the Falcon DaemonSet s
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --region us-2 \
 --type falcon-sensor-regional \
 --copy myregistry.com/mynamespace
@@ -323,8 +315,6 @@ The following example will generate a pull token for the Falcon Container sensor
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-container \
 --get-pull-token
 ```
@@ -335,8 +325,6 @@ The following example will get the CID for the Falcon Sensor configuration for k
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --get-cid
 ```
@@ -347,8 +335,6 @@ The following example will dump the credentials to stdout to copy/paste into con
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --dump-credentials
 ```
 
@@ -360,8 +346,6 @@ The following example will copy the `falcon-sensor` multi-arch image to a differ
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --copy myregistry.com/mynamespace \
 --runtime skopeo
@@ -373,8 +357,6 @@ Results in: `myregistry.com/mynamespace/falcon-sensor:<tag>`
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --copy myregistry.com/mynamespace/myfalcon-sensor \
 --copy-omit-image-name \
@@ -389,8 +371,6 @@ The following example will copy the `falcon-container` image to a different regi
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-container \
 --copy myregistry.com/mynamespace \
 --copy-custom-tag v1.2.3-custom \
@@ -403,8 +383,6 @@ You can also combine this with other options:
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --copy myregistry.com/mynamespace/custom-sensor \
 --copy-omit-image-name \
@@ -420,8 +398,6 @@ The following example will copy the `falcon-sensor` multi-arch image for the `aa
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --platform aarch64
 --copy myregistry.com/mynamespace
@@ -434,8 +410,6 @@ The following example will pull the `falcon-sensor` image for the `x86_64` platf
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --platform x86_64
 ```
@@ -453,8 +427,6 @@ credentials cannot appear in the output you send to support.
 
 ```shell
 ./falcon-container-sensor-pull.sh \
---client-id <FALCON_CLIENT_ID> \
---client-secret <FALCON_CLIENT_SECRET> \
 --type falcon-sensor \
 --debug
 ```

@@ -75,7 +75,8 @@ Version: $VERSION
 
 Required Flags:
     -u, --client-id <FALCON_CLIENT_ID>             Falcon API OAUTH Client ID
-    -s, --client-secret <FALCON_CLIENT_SECRET>     Falcon API OAUTH Client Secret
+    -s, --client-secret <FALCON_CLIENT_SECRET>     Falcon API OAUTH Client Secret. Deprecated: other local users can read
+                                                   it from the process list. Set FALCON_CLIENT_SECRET instead.
 
 Optional Flags:
     -f, --cid <FALCON_CID>                         Falcon Customer ID
@@ -172,6 +173,10 @@ while [ $# != 0 ]; do
             fi
             ;;
         -s | --client-secret)
+            # Other local users can read command-line arguments while the
+            # script runs, so the secret should come from the environment.
+            deprecated "-s|--client-secret"
+            echo "WARNING: Set the FALCON_CLIENT_SECRET environment variable instead. Other local users can read the secret from the process list." >&2
             if [ -n "${2:-}" ]; then
                 FALCON_CLIENT_SECRET="${2}"
                 shift
