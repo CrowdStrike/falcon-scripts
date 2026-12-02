@@ -70,9 +70,6 @@ Credentials travel on cURL's configuration input rather than the command line, a
 - **falcon-sensor | falcon-sensor-regional | falcon-container | falcon-container-regional | falcon-kac | falcon-kac-regional | falcon-imageanalyzer | falcon-imageanalyzer-regional | falcon-jobcontroller | falcon-registryassessmentexecutor**
   - `Sensor Download (read)`
   - `Falcon Images Download (read)`
-- **falcon-snapshot**
-  - `Sensor Download (read)`
-  - `Snapshot Scanner Image Download (read)`
 - **fcs**
   - `Sensor Download (read)`
   - `Infrastructure as Code (read)`
@@ -120,7 +117,6 @@ Optional Flags:
                                                    falcon-sensor-regional
                                                    falcon-kac
                                                    falcon-kac-regional
-                                                   falcon-snapshot
                                                    falcon-imageanalyzer
                                                    falcon-imageanalyzer-regional
                                                    fcs
@@ -161,7 +157,7 @@ Help Options:
 | `-c`, `--copy <REGISTRY/NAMESPACE>`            | `$COPY`                 | `None` (Optional)             | Registry you want to copy the sensor image to. Example: `myregistry.com/mynamespace`. <br> *\*By default, the image name and tag are appended. Use `--copy-omit-image-name` and/or `--copy-custom-tag` to change that behavior.*           |
 | `-v`, `--version <SENSOR_VERSION>`             | `$SENSOR_VERSION`       | `None` (Optional)             | Specify sensor version to retrieve from the registry. Accepts version strings (e.g., `7.33`, `7.33.0`) or channel keywords: `latest`, `N-1`, `N-2`                                                                                      |
 | `-p`, `--platform <SENSOR_PLATFORM>`           | `$SENSOR_PLATFORM`      | `None` (Optional)             | Specify sensor platform to retrieve from the registry                                                                                                                                                                                                    |
-| `-t`, `--type <SENSOR_TYPE>`                   | `$SENSOR_TYPE`          | `falcon-container` (Optional) | Specify which sensor to download [`falcon-container`, `falcon-container-regional`, `falcon-sensor`, `falcon-sensor-regional`, `falcon-kac`, `falcon-kac-regional`, `falcon-snapshot`, `falcon-imageanalyzer`, `falcon-imageanalyzer-regional`, `fcs`, `falcon-jobcontroller`, `falcon-registryassessmentexecutor`] ([see more details below](#sensor-types)) |
+| `-t`, `--type <SENSOR_TYPE>`                   | `$SENSOR_TYPE`          | `falcon-container` (Optional) | Specify which sensor to download [`falcon-container`, `falcon-container-regional`, `falcon-sensor`, `falcon-sensor-regional`, `falcon-kac`, `falcon-kac-regional`, `falcon-imageanalyzer`, `falcon-imageanalyzer-regional`, `fcs`, `falcon-jobcontroller`, `falcon-registryassessmentexecutor`] ([see more details below](#sensor-types)) |
 | `--runtime`                                    | `$CONTAINER_TOOL`       | `docker` (Optional)           | Use a different container runtime [docker, podman, skopeo]. **Default is Docker**.                                                                                                                                                                       |
 | `--dump-credentials`                           | `$CREDS`                | `False` (Optional)            | Print registry credentials to stdout to copy/paste into container tools                                                                                                                                                                                  |
 | `--get-image-path`                             | N/A                     | `None`                        | Get the full image path including the registry, repository, and latest tag for the specified `SENSOR_TYPE`.                                                                                                                                              |
@@ -195,7 +191,6 @@ The following sensor types are available to download:
 | `falcon-container-regional`         | The Falcon Container sensor for Linux w/ regions (traditional)                  |
 | `falcon-kac`                        | The Falcon Kubernetes Admission Controller (unified - version 7.33+)            |
 | `falcon-kac-regional`               | The Falcon Kubernetes Admission Controller w/ regions (traditional)             |
-| `falcon-snapshot`                   | The Falcon Snapshot scanner                                                     |
 | `falcon-imageanalyzer`              | The Falcon Image Assessment at Runtime (unified - version 1.0.24+)              |
 | `falcon-imageanalyzer-regional`     | The Falcon Image Assessment at Runtime w/ regions (traditional)                 |
 | `fcs`                               | The Falcon Cloud Security CLI tool                                              |

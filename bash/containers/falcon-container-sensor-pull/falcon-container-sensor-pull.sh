@@ -104,7 +104,6 @@ Optional Flags:
                                                    falcon-sensor-regional
                                                    falcon-kac
                                                    falcon-kac-regional
-                                                   falcon-snapshot
                                                    falcon-imageanalyzer
                                                    falcon-imageanalyzer-regional
                                                    fcs
@@ -434,7 +433,7 @@ format_tags() {
     local all_tags=$1
 
     case "${SENSOR_TYPE}" in
-        "falcon-snapshot" | "falcon-imageanalyzer" | "falcon-imageanalyzer-regional" | "fcs" | "falcon-jobcontroller" | "falcon-registryassessmentexecutor")
+        "falcon-imageanalyzer" | "falcon-imageanalyzer-regional" | "fcs" | "falcon-jobcontroller" | "falcon-registryassessmentexecutor")
             echo "$all_tags" |
                 sed -n 's/.*"tags" : \[\(.*\)\].*/\1/p' |
                 tr -d '"' | tr ',' '\n' |
@@ -586,9 +585,6 @@ display_api_scopes() {
     case "${sensor_type}" in
         falcon-sensor | falcon-sensor-regional | falcon-container | falcon-container-regional | falcon-kac | falcon-kac-regional | falcon-imageanalyzer | falcon-imageanalyzer-regional | falcon-jobcontroller | falcon-registryassessmentexecutor)
             echo "Sensor Download [read], Falcon Images Download [read]"
-            ;;
-        falcon-snapshot)
-            echo "Sensor Download [read], Snapshot Scanner Image Download [read]"
             ;;
         fcs)
             echo "Sensor Download [read], Infrastructure as Code [read]"
@@ -773,7 +769,8 @@ fi
 
 # Check if SENSOR_TYPE is set to a valid value
 case "${SENSOR_TYPE}" in
-    falcon-container | falcon-container-regional | falcon-sensor | falcon-sensor-regional | falcon-kac | falcon-kac-regional | falcon-snapshot | falcon-imageanalyzer | falcon-imageanalyzer-regional | fcs | falcon-jobcontroller | falcon-registryassessmentexecutor) ;;
+    falcon-snapshot) die "The falcon-snapshot sensor type is no longer supported." ;;
+    falcon-container | falcon-container-regional | falcon-sensor | falcon-sensor-regional | falcon-kac | falcon-kac-regional | falcon-imageanalyzer | falcon-imageanalyzer-regional | fcs | falcon-jobcontroller | falcon-registryassessmentexecutor) ;;
     *) die """
     Unrecognized sensor type: ${SENSOR_TYPE}
     Valid values are:
@@ -783,7 +780,6 @@ case "${SENSOR_TYPE}" in
         falcon-sensor-regional
         falcon-kac
         falcon-kac-regional
-        falcon-snapshot
         falcon-imageanalyzer
         falcon-imageanalyzer-regional
         fcs
@@ -994,12 +990,6 @@ elif [ "${SENSOR_TYPE}" = "falcon-kac-regional" ]; then
     # Regional format: use falcon-kac image name (same as unified)
     IMAGE_NAME="falcon-kac"
     repository_name="$BUILD_STAGE/falcon-kac"
-elif [ "${SENSOR_TYPE}" = "falcon-snapshot" ]; then
-    # overrides for Snapshot
-    ART_USERNAME="fs-$cs_falcon_cid"
-    IMAGE_NAME="cs-snapshotscanner"
-    repository_name="$BUILD_STAGE/cs-snapshotscanner"
-    registry_type="snapshots"
 elif [ "${SENSOR_TYPE}" = "falcon-imageanalyzer" ]; then
     # Unified format: use falcon-imageanalyzer image name
     IMAGE_NAME="falcon-imageanalyzer"
