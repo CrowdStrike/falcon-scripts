@@ -65,7 +65,7 @@ You can also specify a Falcon access token if doing a batch install across multi
 Uses the CrowdStrike Falcon APIs to check the sensor version assigned to a ***Windows Sensor Update policy***,
 downloads that version, then installs it on the local machine. By default, once complete, the script
 deletes itself and the downloaded installer package. The individual steps and any related error messages
-are logged to `'Windows\Temp\InstallFalcon.log'` unless otherwise specified.
+are logged to `'Windows\Logs\FalconSensorInstall\InstallFalcon.log'` unless otherwise specified.
 
 The script must be run as an administrator on the local machine in order for the Falcon Sensor installation
 to complete.
@@ -94,7 +94,7 @@ Sensor Update Policy name to check for assigned sensor version [default: 'platfo
 .PARAMETER InstallParams
 Additional Sensor installation parameters. Script parameters should be used instead when supported. [default: '/install /quiet /norestart' ]
 .PARAMETER LogPath
-Script log location [default: 'Windows\Temp\InstallFalcon.log']
+Script log location [default: 'Windows\Logs\FalconSensorInstall\InstallFalcon.log']
 .PARAMETER DeleteInstaller
 Delete sensor installer package when complete [default: $true]
 .PARAMETER DeleteScript

@@ -33,7 +33,7 @@ Sensor Update Policy name to check for assigned sensor version [default: 'platfo
 .PARAMETER InstallParams
 Additional Sensor installation parameters. Script parameters should be used instead when supported. [default: '/install /quiet /norestart' ]
 .PARAMETER LogPath
-Script log location [default: 'Windows\Temp\InstallFalcon.log']
+Script log location [default: 'Windows\Logs\FalconSensorInstall\InstallFalcon.log']
 .PARAMETER DeleteInstaller
 Delete sensor installer package when complete [default: $true]
 .PARAMETER DeleteScript
@@ -179,7 +179,16 @@ begin {
             $Content += , "[$($Falcon.ResponseHeaders.Get('X-Cs-TraceId'))]"
         }
 
-        "$(@($Content + $Source) -join ' '): $Message" | Out-File -FilePath $LogPath -Append -Encoding utf8
+        # A log write must never stop an install. Whatever the cause - the file locked by
+        # another process, a denied ACE, a path that disappeared under us - the install is
+        # what matters, so swallow the write error and keep the message on stdout.
+        try {
+            "$(@($Content + $Source) -join ' '): $Message" | Out-File -FilePath $LogPath -Append -Encoding utf8 -ErrorAction Stop
+        }
+        catch {
+            # A failed log write must not stop the install, so report it only on the verbose stream.
+            Write-Verbose "Could not write to log file '$LogPath': $($_.Exception.Message)"
+        }
 
         if ($stdout) {
             Write-Output $Message
@@ -435,8 +444,63 @@ begin {
 
     $WinSystem = [Environment]::GetFolderPath('System')
     $WinTemp = $WinSystem -replace 'system32', 'Temp'
+
+    # Create a directory that only SYSTEM and Administrators can write to. Windows gives
+    # every user create rights in Windows\Temp, and grants CREATOR OWNER full control of
+    # what they create, so a standard user can pre-create any fixed name we use there and
+    # keep control of it. Inheritance is switched off, so those default grants do not
+    # apply to what we make here.
+    function New-ProtectedDirectory ([string] $Path) {
+        # A standard user can also squat the name with a plain file, which stops a
+        # directory being created there. Clear anything that is not a directory first:
+        # SYSTEM and Administrators have full control of Windows\Temp, so the delete
+        # succeeds whoever owns the file.
+        if ((Test-Path -LiteralPath $Path) -and -not (Test-Path -LiteralPath $Path -PathType Container)) {
+            Remove-Item -LiteralPath $Path -Force -ErrorAction Stop
+        }
+        $directory = New-Item -Path $Path -ItemType Directory -Force -ErrorAction Stop
+        $acl = New-Object System.Security.AccessControl.DirectorySecurity
+        $acl.SetAccessRuleProtection($true, $false)
+        $acl.SetOwner((New-Object System.Security.Principal.SecurityIdentifier 'S-1-5-32-544'))
+        # S-1-5-18 NT AUTHORITY\SYSTEM, S-1-5-32-544 BUILTIN\Administrators. Well-known
+        # SIDs, so this does not depend on the display language of the host.
+        foreach ($sid in @('S-1-5-18', 'S-1-5-32-544')) {
+            $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule(
+                        (New-Object System.Security.Principal.SecurityIdentifier $sid),
+                        'FullControl',
+                        'ContainerInherit, ObjectInherit',
+                        'None',
+                        'Allow')))
+        }
+        Set-Acl -Path $directory.FullName -AclObject $acl -ErrorAction Stop
+        return $directory.FullName
+    }
+
+    # The log has to outlive the run, because it is documented and the closing message
+    # points the user at it, so it cannot live in the per-run directory that is deleted.
+    # It goes under Windows\Logs, where standard users have read and execute only and
+    # cannot create anything, so there is nothing to pre-create and no race to win.
+    # Setting it up must never stop the install: logging is diagnostics, not a dependency.
+    # If anything here fails, fall back to Windows\Temp so the script still records what
+    # it did, and carry on.
     if (!$LogPath) {
-        $LogPath = Join-Path -Path $WinTemp -ChildPath 'InstallFalcon.log'
+        $WinDir = [Environment]::GetFolderPath('Windows')
+        $FalconLogDir = Join-Path -Path (Join-Path -Path $WinDir -ChildPath 'Logs') -ChildPath 'FalconSensorInstall'
+        try {
+            if (-not (Test-Path -LiteralPath $FalconLogDir -PathType Container)) {
+                New-Item -Path $FalconLogDir -ItemType Directory -Force -ErrorAction Stop | Out-Null
+            }
+            # New-Item -Force reports success without creating anything when a plain file
+            # already holds the name, so confirm we really have a directory before we
+            # commit to logging there.
+            if (-not (Test-Path -LiteralPath $FalconLogDir -PathType Container)) {
+                throw "Could not create '$FalconLogDir'."
+            }
+            $LogPath = Join-Path -Path $FalconLogDir -ChildPath 'InstallFalcon.log'
+        }
+        catch {
+            $LogPath = Join-Path -Path $WinTemp -ChildPath 'InstallFalcon.log'
+        }
     }
 
     function Format-403Error([string] $url, [hashtable] $scope) {
@@ -553,6 +617,15 @@ begin {
     }
 }
 process {
+    # The script throws from several places after the download directory exists, and a
+    # throw skips the end block, so clean it up here as well. Deleting it twice is safe.
+    # break, not continue: the error has to keep propagating to the caller.
+    trap {
+        if ($DownloadDir -and (Test-Path $DownloadDir)) {
+            Remove-Item -Path $DownloadDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        break
+    }
     Write-FalconDebug -Step 'start' -Pairs ([ordered]@{
             version           = "$ScriptVersion (PowerShell $($PSVersionTable.PSVersion) $PSEditionValue)"
             cloud             = $FalconCloud
@@ -735,8 +808,12 @@ process {
         throw $message
     }
 
-    # Download the installer
-    $localFile = Join-Path -Path $WinTemp -ChildPath $cloudFile
+    # Download the installer into a new directory with a random name, created for this run
+    # only and writable by SYSTEM and Administrators alone. A fixed path under Windows\Temp
+    # can be pre-created by a standard user, who then stays its owner across the download
+    # and can replace the contents between the hash check below and Start-Process.
+    $DownloadDir = New-ProtectedDirectory (Join-Path -Path $WinTemp -ChildPath ([System.Guid]::NewGuid().ToString('N')))
+    $localFile = Join-Path -Path $DownloadDir -ChildPath $cloudFile
     Write-FalconLog 'DownloadFile' "Downloading installer to: '$localFile'"
     $url = "${BaseUrl}/sensors/entities/download-installer/v3?id=$cloudHash"
     Invoke-FalconDownload -WebRequestParams $WebRequestParams -url $url -Outfile $localFile
@@ -842,6 +919,17 @@ process {
             else {
                 Write-FalconLog $_ "Deleted '$FilePath'"
             }
+        }
+    }
+
+    # Remove the per-run download directory, whether or not the installer itself was kept.
+    if ($DownloadDir -and (Test-Path $DownloadDir)) {
+        Remove-Item -Path $DownloadDir -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $DownloadDir) {
+            Write-FalconLog 'DeleteInstaller' "Failed to delete '$DownloadDir'"
+        }
+        else {
+            Write-FalconLog 'DeleteInstaller' "Deleted '$DownloadDir'"
         }
     }
 
