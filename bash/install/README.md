@@ -126,7 +126,7 @@ One Linux policy gives the version for x86_64 and for arm64. The script selects 
 Usage: falcon-linux-install.sh [-h|--help|--debug]
 
 Installs and configures the CrowdStrike Falcon Sensor for Linux.
-Version: 1.14.0
+Version: 1.14.1
 
 This script recognizes the following environmental variables:
 
@@ -240,7 +240,7 @@ To download and run the script directly:
 ```bash
 export FALCON_CLIENT_ID="XXXXXXX"
 export FALCON_CLIENT_SECRET="YYYYYYYYY"
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-install.sh | bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-install.sh | bash
 ```
 
 Alternatively, download the script and run it locally:
@@ -248,7 +248,7 @@ Alternatively, download the script and run it locally:
 ```bash
 export FALCON_CLIENT_ID="XXXXXXX"
 export FALCON_CLIENT_SECRET="YYYYYYYYY"
-curl -O https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-install.sh
+curl -O https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-install.sh
 bash falcon-linux-install.sh
 ```
 
@@ -265,7 +265,7 @@ FALCON_CLIENT_ID="XXXXXXX" FALCON_CLIENT_SECRET="YYYYYYYYY" bash falcon-linux-in
 ```bash
 export FALCON_CLIENT_ID="XXXXXXX"
 export FALCON_CLIENT_SECRET="YYYYYYYYY"
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-install.sh | bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-install.sh | bash
 ```
 
 #### Install the sensor version of a Sensor Update Policy
@@ -276,7 +276,7 @@ The policy can be disabled and have no host groups. See [Choosing the Sensor Ver
 export FALCON_CLIENT_ID="XXXXXXX"
 export FALCON_CLIENT_SECRET="YYYYYYYYY"
 export FALCON_SENSOR_UPDATE_POLICY_NAME="install-n-1"
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-install.sh | bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-install.sh | bash
 ```
 
 #### Install the second newest sensor installer
@@ -285,7 +285,7 @@ curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bas
 export FALCON_CLIENT_ID="XXXXXXX"
 export FALCON_CLIENT_SECRET="YYYYYYYYY"
 export FALCON_SENSOR_VERSION_DECREMENT=1
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-install.sh | bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-install.sh | bash
 ```
 
 #### Create a Golden Image
@@ -294,7 +294,7 @@ curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bas
 export FALCON_CLIENT_ID="XXXXXXX"
 export FALCON_CLIENT_SECRET="YYYYYYYYY"
 export PREP_GOLDEN_IMAGE="true"
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-install.sh | bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-install.sh | bash
 ```
 
 ## Uninstall Script
@@ -303,7 +303,7 @@ curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bas
 Usage: falcon-linux-uninstall.sh [-h|--help|--debug]
 
 Uninstalls the CrowdStrike Falcon Sensor from Linux operating systems.
-Version: 1.14.0
+Version: 1.14.1
 
 This script recognizes the following environmental variables:
 
@@ -369,13 +369,13 @@ This script recognizes the following arguments:
 To download and run the script directly
 
 ```bash
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-uninstall.sh | bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-uninstall.sh | bash
 ```
 
 Alternatively, download the script and run it locally
 
 ```bash
-curl -O https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-uninstall.sh
+curl -O https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-uninstall.sh
 bash falcon-linux-uninstall.sh
 ```
 
@@ -384,7 +384,7 @@ bash falcon-linux-uninstall.sh
 #### Uninstall the Falcon Sensor
 
 ```bash
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-uninstall.sh | bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-uninstall.sh | bash
 ```
 
 ## Troubleshooting
@@ -403,7 +403,7 @@ FALCON_DEBUG=1 ./falcon-linux-install.sh
 Sample output from a real install (values from a live run, credentials never appear):
 
 ```text
-FALCON_DEBUG: start version=1.14.0 cloud=us-2 client_id_set=yes access_token_set=no member_cid_set=no proxy_set=no
+FALCON_DEBUG: start version=1.14.1 cloud=us-2 client_id_set=yes access_token_set=no member_cid_set=no proxy_set=no
 FALCON_DEBUG: start step=environment os=Ubuntu os_version=22 os_arch=x86_64 kernel=6.8.0-1066-gcp run_as=root pkg_manager=apt policy_name_set=no decrement=0
 FALCON_DEBUG: oauth2_token step=response http_status=201 cloud=us-2
 FALCON_DEBUG: cs_sensor_download step=query filter=os:"Ubuntu"+os_version:"*22*"+architectures:"x86_64" sort=version|desc decrement=0
@@ -430,7 +430,7 @@ or pass the flag:
 or over a pipe:
 
 ```bash
-curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.0/bash/install/falcon-linux-install.sh | FALCON_DEBUG=1 bash
+curl -L https://raw.githubusercontent.com/crowdstrike/falcon-scripts/v1.14.1/bash/install/falcon-linux-install.sh | FALCON_DEBUG=1 bash
 ```
 
 Do **not** use `bash -x` for support. It prints every expanded command, including
