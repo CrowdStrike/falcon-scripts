@@ -243,7 +243,15 @@ function Write-FalconLog ([string] $Source, [string] $Message, [bool] $stdout = 
         $Content += , "[$($Falcon.ResponseHeaders.Get('X-Cs-TraceId'))]"
     }
 
-    "$(@($Content + $Source) -join ' '): $Message" | Out-File -FilePath $LogPath -Append -Encoding utf8
+    # A log write must never stop a migration. Whatever the cause - the file locked by
+    # another process, a denied ACE, a path that disappeared under us - the migration is
+    # what matters, so swallow the write error and keep the message on stdout.
+    try {
+        "$(@($Content + $Source) -join ' '): $Message" | Out-File -FilePath $LogPath -Append -Encoding utf8 -ErrorAction Stop
+    }
+    catch {
+        # Nothing to do: there is no log to record a logging failure in.
+    }
 
     if ($stdout) {
         Write-Output $Message
@@ -535,6 +543,9 @@ function Invoke-FalconUninstall ([hashtable] $WebRequestParams, [string] $Uninst
 function Invoke-FalconInstall ([hashtable] $WebRequestParams, [string] $InstallParams, [string] $Tags, [bool] $DeleteInstaller, [string] $SensorUpdatePolicyName, [string] $ProvToken, [int] $ProvWaitTime, [string] $NewFalconCid) {
     $newBaseUrl, $newCloudHeaders = Get-HeadersAndUrl -WebRequestParams $WebRequestParams -FalconClientId $NewFalconClientId -FalconClientSecret $NewFalconClientSecret -FalconCloud $NewFalconCloud -MemberCid $NewMemberCid
 
+    # Declared before the try so the finally below can always see it.
+    $downloadDir = $null
+
     try {
         if (!$SensorUpdatePolicyName) {
             $SensorUpdatePolicyName = 'platform_default'
@@ -629,8 +640,13 @@ function Invoke-FalconInstall ([hashtable] $WebRequestParams, [string] $InstallP
             throw $message
         }
 
-        # Download the installer
-        $localFile = Join-Path -Path $WinTemp -ChildPath $cloudFile
+        # Download the installer into a new directory with a random name, created for this
+        # run only and writable by SYSTEM and Administrators alone. A fixed path under
+        # Windows\Temp can be pre-created by a standard user, who then stays its owner
+        # across the download and can replace the contents between the hash check below
+        # and Start-Process.
+        $downloadDir = New-ProtectedDirectory (Join-Path -Path $WinTemp -ChildPath ([System.Guid]::NewGuid().ToString('N')))
+        $localFile = Join-Path -Path $downloadDir -ChildPath $cloudFile
         Write-FalconLog -Source 'Invoke-FalconInstall' -Message "Downloading installer to: '$localFile'"
         $url = "${newBaseUrl}/sensors/entities/download-installer/v3?id=$cloudHash"
         Invoke-FalconDownload -WebRequestParams $WebRequestParams -url $url -Outfile $localFile -Headers $newCloudHeaders
@@ -742,6 +758,12 @@ function Invoke-FalconInstall ([hashtable] $WebRequestParams, [string] $InstallP
         }
         $message = "Error installing Falcon Sensor: $errorMessage"
         throw $message
+    }
+    finally {
+        # Remove the per-run download directory on every path out of this function.
+        if ($downloadDir -and (Test-Path $downloadDir)) {
+            Remove-Item -Path $downloadDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
@@ -932,6 +954,37 @@ function Invoke-HostVisibility ([hashtable] $WebRequestParams, [string] $Aid, [s
             throw $Message
         }
     }
+}
+
+
+# Create a directory that only SYSTEM and Administrators can write to. Windows gives every
+# user create rights in Windows\Temp, and grants CREATOR OWNER full control of what they
+# create, so a standard user can pre-create any fixed name we use there and keep control of
+# it. Inheritance is switched off, so those default grants do not apply to what we make here.
+function New-ProtectedDirectory ([string] $Path) {
+    # A standard user can also squat the name with a plain file, which stops a directory
+    # being created there. Clear anything that is not a directory first: SYSTEM and
+    # Administrators have full control of Windows\Temp, so the delete succeeds whoever
+    # owns the file.
+    if ((Test-Path -LiteralPath $Path) -and -not (Test-Path -LiteralPath $Path -PathType Container)) {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction Stop
+    }
+    $directory = New-Item -Path $Path -ItemType Directory -Force -ErrorAction Stop
+    $acl = New-Object System.Security.AccessControl.DirectorySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $acl.SetOwner((New-Object System.Security.Principal.SecurityIdentifier 'S-1-5-32-544'))
+    # S-1-5-18 NT AUTHORITY\SYSTEM, S-1-5-32-544 BUILTIN\Administrators. Well-known SIDs,
+    # so this does not depend on the display language of the host.
+    foreach ($sid in @('S-1-5-18', 'S-1-5-32-544')) {
+        $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule(
+                    (New-Object System.Security.Principal.SecurityIdentifier $sid),
+                    'FullControl',
+                    'ContainerInherit, ObjectInherit',
+                    'None',
+                    'Allow')))
+    }
+    Set-Acl -Path $directory.FullName -AclObject $acl -ErrorAction Stop
+    return $directory.FullName
 }
 
 
@@ -1253,11 +1306,33 @@ if (([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]:
 
 $winSystem = [Environment]::GetFolderPath('System')
 $winTemp = $winSystem -replace 'system32', 'Temp'
+
+# The log and the recovery CSV both have to outlive the run, so they cannot go in the
+# per-run download directory. They go under Windows\Logs, where standard users have read
+# and execute only and cannot create anything, so there is nothing to pre-create and no
+# race to win. If that directory cannot be made, fall back to an ACL'd directory under
+# Windows\Temp rather than a bare path: the recovery CSV is read back in and drives the
+# migration's resume path, so its contents have to stay out of a standard user's reach.
+$winDir = [Environment]::GetFolderPath('Windows')
+$falconMigrateDir = Join-Path -Path (Join-Path -Path $winDir -ChildPath 'Logs') -ChildPath 'FalconSensorMigrate'
+try {
+    if (-not (Test-Path -LiteralPath $falconMigrateDir -PathType Container)) {
+        New-Item -Path $falconMigrateDir -ItemType Directory -Force -ErrorAction Stop | Out-Null
+    }
+    # New-Item -Force reports success without creating anything when a plain file already
+    # holds the name, so confirm we really have a directory before we commit to it.
+    if (-not (Test-Path -LiteralPath $falconMigrateDir -PathType Container)) {
+        throw "Could not create '$falconMigrateDir'."
+    }
+}
+catch {
+    $falconMigrateDir = New-ProtectedDirectory (Join-Path -Path $winTemp -ChildPath 'FalconSensorMigrate')
+}
 if (!$LogPath) {
-    $LogPath = Join-Path -Path $winTemp -ChildPath "MigrateFalcon_$(Get-Date -Format yyyy-MM-dd_HH-mm-ss).log"
+    $LogPath = Join-Path -Path $falconMigrateDir -ChildPath "MigrateFalcon_$(Get-Date -Format yyyy-MM-dd_HH-mm-ss).log"
 }
 Write-VerboseLog -VerboseInput $LogPath -PreMessage 'LogPath:'
-$recoveryCsvPath = Join-Path -Path $winTemp -ChildPath 'falcon_recovery.csv'
+$recoveryCsvPath = Join-Path -Path $falconMigrateDir -ChildPath 'falcon_recovery.csv'
 Write-VerboseLog -VerboseInput $recoveryCsvPath -PreMessage 'recoveryCsvPath:'
 
 if (!(Test-FalconCredential $NewFalconClientId $NewFalconClientSecret)) {
