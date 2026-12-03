@@ -186,7 +186,8 @@ begin {
             "$(@($Content + $Source) -join ' '): $Message" | Out-File -FilePath $LogPath -Append -Encoding utf8 -ErrorAction Stop
         }
         catch {
-            # Nothing to do: there is no log to record a logging failure in.
+            # A failed log write must not stop the install, so report it only on the verbose stream.
+            Write-Verbose "Could not write to log file '$LogPath': $($_.Exception.Message)"
         }
 
         if ($stdout) {
