@@ -148,7 +148,7 @@ begin {
         $PSScriptRoot
     }
 
-    $ScriptVersion = "1.14.1"
+    $ScriptVersion = "1.14.2"
     $BaseUserAgent = "crowdstrike-falcon-scripts/$ScriptVersion"
     $FullUserAgent = if ($UserAgent) {
         "$BaseUserAgent $UserAgent"
