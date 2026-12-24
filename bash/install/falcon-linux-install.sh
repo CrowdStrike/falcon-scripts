@@ -198,7 +198,7 @@ This script recognizes the following arguments:
 EOF
 }
 
-VERSION="1.14.1"
+VERSION="1.14.2"
 
 # Scan for -h/--help and --debug in any position
 for arg in "$@"; do
